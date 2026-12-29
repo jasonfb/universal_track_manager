@@ -1,9 +1,20 @@
 
 require 'spec_helper.rb'
+require 'generators/universal_track_manager/install_generator'
+require 'tmpdir'
 
 
 
 describe UniversalTrackManager do
+  it "keeps gclid in the generated column list without enabling value tracking" do
+    Dir.mktmpdir do |dir|
+      UniversalTrackManager::InstallGenerator.start(["--add=gclid", "--quiet"], destination_root: dir)
+      load File.join(dir, "config/initializers/universal_track_manager.rb")
+      expect(UniversalTrackManager.campaign_column_symbols).to include(:utm_source, :gclid)
+      expect(UniversalTrackManager.track_gclid_value?).to be(false)
+    end
+  end
+
   context("#configure") do
     it "should be able to be configured" do
       UniversalTrackManager.configure do |config|

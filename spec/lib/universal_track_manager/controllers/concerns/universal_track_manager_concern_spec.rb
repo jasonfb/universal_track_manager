@@ -76,6 +76,68 @@ describe AbcController, :type => :controller do
       end
     end
 
+    describe "Google click IDs" do
+      def configure_gclid(value: nil, presence: true, columns: "utm_source,gclid")
+        UniversalTrackManager.configure do |config|
+          config.track_utms = true
+          config.campaign_columns = columns
+          config.track_gclid_present = presence
+          config.track_gclid_value = value unless value.nil?
+        end
+      end
+
+      def campaign_for(gclid)
+        get :index, params: { utm_source: "google", gclid: gclid }
+        UniversalTrackManager::Visit.find(session[:visit_id]).campaign
+      end
+
+      it "shares campaigns without storing the click ID by default" do
+        configure_gclid
+        campaign = campaign_for("first")
+        expect(campaign.gclid).to be_nil
+        expect(campaign.gclid_present).to be(true)
+        expect(campaign_for("second")).to eq(campaign)
+      end
+
+      it "does not treat a string from the environment as an opt-in" do
+        configure_gclid(value: "false")
+        expect(campaign_for("click").gclid).to be_nil
+      end
+
+      it "stores distinct IDs and reuses a campaign for a returning ID" do
+        configure_gclid(value: true)
+        first = campaign_for("First-123_A")
+        second = campaign_for("Second-456_B")
+        expect(first.gclid).to eq("First-123_A")
+        expect(second.gclid).to eq("Second-456_B")
+        expect(second.gclid_present).to be(true)
+        expect(second.sha1).not_to eq(first.sha1)
+        expect(campaign_for("First-123_A")).to eq(first)
+      end
+
+      it "can store the value independently of presence tracking" do
+        configure_gclid(value: true, presence: false)
+        campaign = campaign_for("click")
+        expect(campaign.gclid).to eq("click")
+        expect(campaign.gclid_present).to be(false)
+      end
+
+      it "still respects the campaign column list when value tracking is enabled" do
+        configure_gclid(value: true, columns: "utm_source")
+        campaign = campaign_for("click")
+        expect(campaign.gclid).to be_nil
+        expect(campaign.gclid_present).to be(false)
+      end
+
+      it "does not reuse a v0.8.0 campaign keyed by a discarded ID" do
+        configure_gclid(value: true)
+        key = @controller.gen_campaign_key("utm_source" => "google", "gclid" => "click")
+        previous = UniversalTrackManager::Campaign.create!(utm_source: "google", sha1: key, gclid_present: true)
+        expect(campaign_for("click").gclid).to eq("click")
+        expect(previous.reload.gclid).to be_nil
+      end
+    end
+
     describe "existing visit behavior" do
       describe "the ip address" do
 

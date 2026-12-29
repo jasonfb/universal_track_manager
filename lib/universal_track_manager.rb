@@ -10,6 +10,7 @@ module UniversalTrackManager
                   :track_http_referrer,
                   :campaign_columns,
                   :track_gclid_present,
+                  :track_gclid_value,
                   :table_prefix
   end
 
@@ -18,6 +19,7 @@ module UniversalTrackManager
     @_settings =  Settings.new
     @_settings.table_prefix = "" # default: no prefix (backward compatible)
 
+    @campaign_column_names = @campaign_column_symbols = nil
     block.call(@_settings)
   end
 
@@ -39,6 +41,10 @@ module UniversalTrackManager
 
   def self.track_gclid_present?
     @_settings.track_gclid_present
+  end
+
+  def self.track_gclid_value?
+    @_settings.track_gclid_value == true
   end
 
   def self.table_prefix

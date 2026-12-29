@@ -51,11 +51,11 @@ rails generate universal_track_manager:install
 
 ```
 
-If you also want to track Facebook and Google clicks IDs, append the parameter `--add` with a list of field names separated by COMMA.
+To add columns for Facebook and Google click IDs, use `--add` with a comma-separated list of fields. See [Google click IDs](#google-click-ids) to enable GCLID tracking.
 
 
 ```
-rails generate universal_track_manager:install --add=fbclid,gcllid
+rails generate universal_track_manager:install --add=fbclid,gclid
 
 ```
 
@@ -99,11 +99,11 @@ end
 
 5. Extensible Tracking
 
-As of Version 0.7.0, you can now extend the UTM parameters to include any paramater with data for your website's inbound traffic. `fbclid` or `glic` are example of inbound parameters from Facebook and Google, respectively. This is useful if you  are running advertising that brings people to your Rails site and the ad platforms are sending you traffic with specific, custom tracking parameters you want to keep track of.
+As of Version 0.7.0, you can now extend the UTM parameters to include any paramater with data for your website's inbound traffic. `fbclid` or `gclid` are example of inbound parameters from Facebook and Google, respectively. This is useful if you  are running advertising that brings people to your Rails site and the ad platforms are sending you traffic with specific, custom tracking parameters you want to keep track of.
    
 To customize, modify the comma-separated `config.campaign_columns` in the initializer above.
 
-For optimization and speed, a unique SHA will be automatically generated from all of the combined columns. This is indexed at your database to make the lookup very fast.
+For optimization and speed, a SHA is generated from the stored campaign parameters and indexed for lookup.
 
 # Version History
 
@@ -111,12 +111,8 @@ For optimization and speed, a unique SHA will be automatically generated from al
 
 Adds `config.table_prefix` option to prefix all UTM table names (browsers, campaigns, visits). This avoids conflicts with host apps that already have tables with these common names. Use `--table-prefix=utm` during installation to generate prefixed table names (e.g., `utm_campaigns`). Existing installs without a prefix are unaffected (backward compatible).
 
-## 0.7.8 - track_gclid_present
-Be sure to add `config.track_gclid_present = true` to your `config/initializers/universal_track_manager.rb` file
-
-As well, add `gclid` to the `config.campaign_columns` list. The gclid will be detected but NOT stored to the campaigns table.
-
-Also, add a column `gclid_present` to your campaigns.
+## 0.8.0 / 0.8.0.1 - track_gclid_present
+Version 0.8.0 stopped storing the GCLID and added optional presence tracking. Version 0.8.0.1 also excluded the ID from the campaign key, allowing clicks with different IDs to share a campaign. See [Google click IDs](#google-click-ids) for configuration and upgrade instructions.
 
 
 ## 0.7.7
@@ -200,6 +196,21 @@ end
 
 Configuration options can be set in 
 `config/initializers/universal_track_manager.rb` which will automatically be created for you when you run the install generator. Set any option to false to disable tracking.
+
+## Google click IDs
+
+With UTM tracking enabled, include `gclid` in `config.campaign_columns`. The two options below are independent. By default the gem does not save the click ID.
+
+```ruby
+# Inside UniversalTrackManager.configure
+config.campaign_columns = 'utm_source,utm_medium,utm_campaign,utm_content,utm_term,gclid'
+config.track_gclid_present = true # record whether a nonblank ID was supplied
+# config.track_gclid_value = true # uncomment to store the actual ID
+```
+
+For workflows such as Google Ads offline conversions, enable `track_gclid_value` only if you intend to retain individual click identifiers. The ID is available as `visit.campaign.gclid`. Different IDs then create distinct campaigns even when the other parameters match.
+
+For a new installation, `--add=gclid` generates the string column and adds it to the initializer. On existing installations, check the campaigns table (including any table prefix) and add any missing columns in a migration. The gem uses the boolean `gclid_present` column, and storing the value requires a string `gclid` column. Enabling storage cannot recover previously discarded IDs. Disabling it does not erase IDs already stored.
 
 # UTM Hooks
 

@@ -4,8 +4,9 @@ UniversalTrackManager.configure do |config|
   config.track_user_agent = true
   #GENERATOR INSERTS CAMPAIGN COLUMN CONFIG HERE
 
-  config.campaign_columns = 'utm_source,utm_medium,utm_campaign,utm_term,utm_content'
   # config.table_prefix = 'utm'  # prefix all UTM tables (e.g., utm_campaigns, utm_browsers, utm_visits)
   # config.track_referrer = true
-  # config.track_gclid_present = true # be sure to add gclid to campaign_columns
+  # Include gclid in campaign_columns for either option.
+  # config.track_gclid_present = true # record whether a click ID was present
+  # config.track_gclid_value = true   # store the click ID in the gclid column
 end
