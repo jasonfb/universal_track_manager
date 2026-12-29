@@ -104,19 +104,18 @@ module UniversalTrackManagerConcern
 
   def find_or_create_campaign_by_current
     return nil if ! UniversalTrackManager.track_utms?
-    params_without_glcid = permitted_utm_params.tap{|x| x.delete("gclid")}
 
-    gen_sha1 = gen_campaign_key(params_without_glcid)
+    campaign_params = permitted_utm_params
+    gclid_present = UniversalTrackManager.track_gclid_present? && campaign_params[:gclid].present?
+    campaign_params.delete(:gclid) unless UniversalTrackManager.track_gclid_value?
 
-    gclid_present = UniversalTrackManager.track_gclid_present? && permitted_utm_params[:gclid].present?
+    # Different click IDs must not share a campaign when the value is retained.
+    lookup = { sha1: gen_campaign_key(campaign_params), gclid_present: gclid_present }
+    # In 0.8.0 the key included the ID even though the row did not store it.
+    lookup[:gclid] = campaign_params[:gclid] if campaign_params.key?(:gclid)
 
-    campaign = UniversalTrackManager::Campaign.find_by(sha1: gen_sha1,
-                                                       gclid_present: gclid_present)
-
-    campaign ||= UniversalTrackManager::Campaign.create(*(params_without_glcid.merge({
-                                                                              sha1: gen_sha1,
-                                                                              gclid_present: gclid_present
-                                                                              })))
+    UniversalTrackManager::Campaign.find_by(lookup) ||
+      UniversalTrackManager::Campaign.create(campaign_params.merge(lookup))
   end
 
   def gen_campaign_key(params)

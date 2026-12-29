@@ -25,6 +25,7 @@ ActiveRecord::Schema.define(version: 2021_02_01_100504) do
     t.string "utm_campaign", limit: 255
     t.string "utm_content", limit: 255
     t.string "utm_term", limit: 255
+    t.string "gclid", limit: 256
     t.string "sha1", limit: 40
     t.boolean "gclid_present"
     t.datetime "created_at", precision: 6, null: false
